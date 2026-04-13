@@ -1,6 +1,7 @@
 plugins {
     id 'java-library'
     id 'com.gradleup.shadow' version '8.3.5'
+    id 'com.vanniktech.maven.publish' version '0.30.0'
 }
 
 group = 'io.last9'
@@ -48,3 +49,48 @@ shadowJar {
 // Publish the shadow JAR instead of the plain JAR
 jar.enabled = false
 assemble.dependsOn shadowJar
+
+// Swap the plain jar for the shadow jar in the outgoing variants so that
+// maven-publish (used internally by com.vanniktech.maven.publish) exposes
+// the shadow jar as the primary artifact rather than the disabled plain jar.
+afterEvaluate {
+    [configurations.apiElements, configurations.runtimeElements].each { config ->
+        config.outgoing.artifacts.removeIf {
+            it.buildDependencies.getDependencies(null).contains(tasks.jar)
+        }
+        config.outgoing.artifact(tasks.shadowJar)
+    }
+}
+
+mavenPublishing {
+    publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
+    signAllPublications()
+
+    coordinates('io.last9', 'java-otel-body-capture', version as String)
+
+    pom {
+        name = 'java-otel-body-capture'
+        description = 'OpenTelemetry HTTP request/response body capture extension for Java agents'
+        inceptionYear = '2025'
+        url = 'https://github.com/last9/java-otel-body-capture'
+        licenses {
+            license {
+                name = 'Apache-2.0'
+                url = 'https://opensource.org/licenses/Apache-2.0'
+                distribution = 'repo'
+            }
+        }
+        developers {
+            developer {
+                id = 'last9'
+                name = 'Last9'
+                url = 'https://github.com/last9'
+            }
+        }
+        scm {
+            url = 'https://github.com/last9/java-otel-body-capture'
+            connection = 'scm:git:git://github.com/last9/java-otel-body-capture.git'
+            developerConnection = 'scm:git:ssh://git@github.com/last9/java-otel-body-capture.git'
+        }
+    }
+}
