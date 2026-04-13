@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+    id 'com.gradleup.shadow' version '8.3.5'
+}
+
+group = 'io.last9'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // OTel Java agent extension API — provided by the agent at runtime
+    compileOnly 'io.opentelemetry.javaagent:opentelemetry-javaagent-extension-api:2.13.3-alpha'
+    compileOnly 'io.opentelemetry:opentelemetry-api:1.51.0'
+
+    // ByteBuddy — provided by the agent at runtime (shaded inside agent JAR)
+    compileOnly 'net.bytebuddy:byte-buddy:1.15.11'
+
+    // Servlet APIs — provided by the app server / framework at runtime
+    compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
+    compileOnly 'jakarta.servlet:jakarta.servlet-api:6.1.0'
+
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'javax.servlet:javax.servlet-api:4.0.1'
+    testImplementation 'org.mockito:mockito-core:5.14.2'
+    testImplementation 'io.opentelemetry:opentelemetry-sdk:1.51.0'
+    testImplementation 'io.opentelemetry:opentelemetry-sdk-testing:1.51.0'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(11)
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+shadowJar {
+    archiveClassifier = ''
+    mergeServiceFiles()
+}
+
+// Publish the shadow JAR instead of the plain JAR
+jar.enabled = false
+assemble.dependsOn shadowJar
